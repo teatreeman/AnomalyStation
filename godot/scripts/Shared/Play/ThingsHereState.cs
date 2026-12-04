@@ -68,7 +68,11 @@ public sealed class ThingsHereState
         }
     }
 
-    /// <summary>Opens the grid on <paramref name="tile"/>'s pile, the first thing aimed; false (left as it was) when the pile is empty.</summary>
+    /// <summary>
+    /// Opens the grid on <paramref name="tile"/>'s pile, the first thing aimed. False when the pile is empty: <see cref="Tile"/> and <see cref="Items"/>
+    /// are still set (to that tile and its empty pile), while <see cref="IsOpen"/>, <see cref="Top"/>, <see cref="Aimed"/> and <see cref="Layout"/>
+    /// stay as they were.
+    /// </summary>
     public bool Open((int X, int Y, int Z) tile, ReplicaWorld replica, long own, float screenWidth, float screenHeight, float size)
     {
         Tile = tile;
@@ -114,6 +118,32 @@ public sealed class ThingsHereState
         if (AimedIndex < 0)
             Aimed = 0; // the aimed thing left the tile
         return null;
+    }
+
+    // per cell: the thing whose "thing #id" was last built there, and that name (Cells)
+    private readonly List<(long Id, string Name)> _unnamed = new();
+
+    /// <summary>
+    /// Each listed thing's picture and name as the panel draws them, into <paramref name="into"/> (refilled in place): its own name, or "thing #id"
+    /// for one without, built only when another thing comes to that cell, so that refilling it each frame allocates nothing once warmed up.
+    /// </summary>
+    public void Cells(List<(TableRef Picture, string Name)> into)
+    {
+        into.Clear();
+        for (int i = 0; i < Items.Count; i++)
+        {
+            ReplicaEntity e = Items[i];
+            string name = e.State.Name;
+            if (string.IsNullOrEmpty(name))
+            {
+                while (_unnamed.Count <= i)
+                    _unnamed.Add(default);
+                if (_unnamed[i].Id != e.Id)
+                    _unnamed[i] = (e.Id, "thing #" + e.Id);
+                name = _unnamed[i].Name;
+            }
+            into.Add((e.State.Appearance, name));
+        }
     }
 
     /// <summary>The mouse wheel over the grid: <paramref name="steps"/> rows down (negative: up), kept in range.</summary>

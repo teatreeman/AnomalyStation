@@ -17,6 +17,7 @@ public partial class GameScene
 {
     private ThingsGridView _thingsView;
     private readonly ThingsHereState _things = new();
+    private readonly List<(TableRef Picture, string Name)> _thingsCells = new();
 
     private void BuildThingsHere(CanvasLayer ui, ReplicaWorld replica, IAppearanceTextures textures)
     {
@@ -105,9 +106,12 @@ public partial class GameScene
         ShowThingsHere();
     }
 
+    // Every frame while open: the cells are refilled in place and the view copies them (List.AddRange of a list), so this allocates nothing.
     private void ShowThingsHere()
-        => _thingsView.Show(_things.Layout, _things.Items.Select(e => (e.State.Appearance, string.IsNullOrEmpty(e.State.Name) ? "thing #" + e.Id : e.State.Name)),
-            _things.AimedIndex, _inventoryMenu);
+    {
+        _things.Cells(_thingsCells);
+        _thingsView.Show(_things.Layout, _thingsCells, _things.AimedIndex, _inventoryMenu);
+    }
 
     // The aimed item as a target, for the hover and the prompts: none without one, or while its wheel is open (the wheel's target is hovered then).
     private ClickTarget PileAimedTarget()

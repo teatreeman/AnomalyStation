@@ -12,8 +12,17 @@ namespace Anomaly.Server.Tests.Integration;
 /// <summary>
 /// ui-overhaul.md 18, "Things here": the grid of a pile through a real server and a raw headless client. The grid's state and decisions
 /// (Shared/Play/ThingsHereState) run on the client's real replica as GameScene.ThingsHere runs them, the pointer given as screen points on a
-/// 1280 x 720 window, and every click is sent as the scene sends it. Godot's part (the freed pointer and its warp, the drawing, the Esc key's
-/// routing to the item wheel first) is not driven here.
+/// 1280 x 720 window, and every click is sent as the scene sends it. Godot's part (the freed pointer and its warp, the drawing) is not driven here.
+/// The scene's glue around the state is copied, not driven, so these lines follow it and change with it:
+/// <list type="bullet">
+/// <item><see cref="Follow"/> is godot/scripts/GameScene.ThingsHere.cs UpdateThingsHere: any reason from ThingsHereState.Follow closes the grid
+/// (the scene's own reasons, ThingsHereEnds, do not arise here).</item>
+/// <item>A plain left click closing the grid is GameScene.ThingsHere.cs ClickPileItem (ThingsHereState.ClickCloses, then CloseThingsHere).</item>
+/// <item>Esc is godot/scripts/GameScene.Interaction.cs CloseTopWindow: ThingsHereState.Escape asked with "the inventory wheel is open", ItemWheel
+/// then CloseInventoryMenu (the wheel reset, the grid kept), Grid then CloseThingsHere("Esc").</item>
+/// <item>The end of a thing's wheel is GameScene.Interaction.cs OnMouseButton's sticky-wheel branch: Confirm or CancelSticky, then
+/// ThingsHereState.WheelEndCloses deciding CloseThingsHere.</item>
+/// </list>
 /// </summary>
 public class ThingsHereGameplayTests
 {
@@ -68,7 +77,7 @@ public class ThingsHereGameplayTests
     {
         string why = grid.Follow(p.Session.Replica, p.Session.Replica.OwnEntity, W, H, Size, pointer);
         if (why != null)
-            grid.Close(); // UpdateThingsHere closes on any reason
+            grid.Close(); // GameScene.ThingsHere.cs UpdateThingsHere closes on any reason
         return why;
     }
 

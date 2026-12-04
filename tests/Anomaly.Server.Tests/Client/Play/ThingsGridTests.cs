@@ -1,4 +1,6 @@
 using Anomaly.Client.Shared;
+using Anomaly.Protocol;
+using Anomaly.Server.Tests.Protocol;
 
 namespace Anomaly.Server.Tests.Client.Play;
 
@@ -180,5 +182,37 @@ public class ThingsGridTests
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True(panels > 0f);
         Assert.Equal(0L, allocated);
+    }
+
+    [Fact]
+    public void TheCellsAreEachThingsPictureAndNameRefilledEachFrameWithoutAllocating()
+    {
+        // the own mob at (3, 3); on the tile east of it a named wrench and two things without a name
+        var replica = new ReplicaWorld();
+        replica.Apply(Msg.FlatMap(8, 8));
+        Snapshot snapshot = Msg.Snapshot(10, 1, 0, new[] { "/mob", "/obj/item" }, Msg.State(1, 0, 3, 3),
+            Msg.State(9, 1, 4, 3, name: "wrench") with { Appearance = TableRef.Public(1) }, Msg.State(10, 1, 4, 3) with { Appearance = TableRef.Public(2) },
+            Msg.State(11, 1, 4, 3));
+        snapshot.Appearances.Add(new AppearanceEntry());
+        snapshot.Appearances.Add(new AppearanceEntry());
+        replica.Apply(snapshot);
+        var grid = new ThingsHereState();
+        Assert.True(grid.Open((4, 3, 1), replica, 1, 1280f, 720f, 1f));
+        var cells = new List<(TableRef Picture, string Name)>();
+        grid.Cells(cells);
+        Assert.Equal(new[] { (TableRef.Public(1), "wrench"), (TableRef.Public(2), "thing #10"), (default(TableRef), "thing #11") }, cells);
+        // each frame (GameScene.ThingsHere's ShowThingsHere): the same names, not built again, nothing allocated
+        string unnamed = cells[1].Name;
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
+            grid.Cells(cells);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Same(unnamed, cells[1].Name);
+        Assert.Equal(0L, allocated);
+        // the wrench goes: the unnamed things move up a cell and keep their own names
+        replica.Apply(Msg.Delta(11, 1, despawned: new long[] { 9 }));
+        Assert.Null(grid.Follow(replica, 1, 1280f, 720f, 1f, null));
+        grid.Cells(cells);
+        Assert.Equal(new[] { (TableRef.Public(2), "thing #10"), (default(TableRef), "thing #11") }, cells);
     }
 }
