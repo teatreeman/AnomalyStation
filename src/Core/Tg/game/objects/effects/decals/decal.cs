@@ -11,8 +11,8 @@ namespace Anomaly.Core.Tg;
 
 // PARTIAL: the [DmPath] of /obj/effect/decal (package B, wave 4: the signatures of its turf and area files name the type), its
 // own procs (NeverShouldHaveComeHere, the ChangeTurf hook), its Initialize (M3 I1a, with the cleanable decals) and
-// /obj/effect/turf_decal (M3 P4), fire_act (M4b slice 3) and ex_act (M5x slice 1: explosions) translated; blob_act is a
-// generated live-partial stub (docs/ai/specs/live-partial.txt, ## I1).
+// /obj/effect/turf_decal (M3 P4), fire_act (M4b slice 3), ex_act (M5x slice 1: explosions) and blob_act (blob B1; like tg's,
+// it returns nothing) translated.
 
 // tg: code/game/objects/effects/decals/decal.dm:1
 [DmPath("/obj/effect/decal")]
